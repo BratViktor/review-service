@@ -5,8 +5,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"telegram-bot-service/internal/config"
 
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
@@ -15,12 +16,13 @@ import (
 )
 
 func main() {
+	cfg := config.Load()
 	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := postgres.New(
+	dsn := postgres.BuildDSN(
 		os.Getenv("DB_HOST"),
 		os.Getenv("DB_PORT"),
 		os.Getenv("DB_USER"),
@@ -28,16 +30,18 @@ func main() {
 		os.Getenv("DB_NAME"),
 		os.Getenv("DB_SSL_MODE"),
 	)
-	if err != nil {
-		log.Fatal().Err(err).Msg("failed to connect to db")
-	}
-	defer db.Close()
 
-	if err := postgres.RunMigrations(db, "migrations"); err != nil {
+	if err := postgres.RunMigrations(dsn, "migrations"); err != nil {
 		log.Fatal().Err(err).Msg("failed to run migrations")
 	}
 
-	tgBot, err := bot.New(os.Getenv("BOT_TOKEN"), db)
+	pool, err := postgres.NewPool(ctx, dsn)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to connect to db")
+	}
+	defer pool.Close()
+
+	tgBot, err := bot.New(cfg.BotToken, pool)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to init telegram bot")
 	}

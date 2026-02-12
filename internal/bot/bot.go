@@ -2,25 +2,25 @@ package bot
 
 import (
 	"context"
-	"database/sql"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Bot struct {
-	api *tgbotapi.BotAPI
-	db  *sql.DB
+	api  *tgbotapi.BotAPI
+	pool *pgxpool.Pool
 }
 
-func New(token string, db *sql.DB) (*Bot, error) {
+func New(token string, pool *pgxpool.Pool) (*Bot, error) {
 	api, err := tgbotapi.NewBotAPI(token)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Bot{
-		api: api,
-		db:  db,
+		api:  api,
+		pool: pool,
 	}, nil
 }
 
@@ -43,7 +43,7 @@ func (b *Bot) Start(ctx context.Context) error {
 			if update.Message.IsCommand() {
 				switch update.Message.Command() {
 				case "start":
-					if err := b.handleStart(update.Message); err != nil {
+					if err := b.handleStart(ctx, update.Message); err != nil {
 						return err
 					}
 				}
@@ -52,8 +52,9 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 }
 
-func (b *Bot) handleStart(msg *tgbotapi.Message) error {
-	_, err := b.db.Exec(
+func (b *Bot) handleStart(ctx context.Context, msg *tgbotapi.Message) error {
+	_, err := b.pool.Exec(
+		ctx,
 		`INSERT INTO users (telegram_id, telegram_chat_id)
 		 VALUES ($1, $2)
 		 ON CONFLICT DO NOTHING`,

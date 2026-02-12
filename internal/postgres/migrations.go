@@ -3,10 +3,17 @@ package postgres
 import (
 	"database/sql"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 )
 
-func RunMigrations(db *sql.DB, path string) error {
+func RunMigrations(dsn, path string) error {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}

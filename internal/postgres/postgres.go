@@ -1,20 +1,34 @@
 package postgres
 
 import (
-	"database/sql"
+	"context"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"time"
 )
 
-func New(host, port, user, password, dbname, sslomode string) (*sql.DB, error) {
-	dsn := fmt.Sprintf("postgres://host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		host, port, user, password, dbname, sslomode)
-
-	db, err := sql.Open("postgres", dsn)
+func BuildDSN(host, port, user, password, dbname, sslmode string) string {
+	return fmt.Sprintf(
+		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
+		user,
+		password,
+		host,
+		port,
+		dbname,
+		sslmode,
+	)
+}
+func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, err
 	}
-	if err := db.Ping(); err != nil {
-		return nil, err
-	}
-	return db, nil
+
+	cfg.MaxConns = 10
+
+	ctxTimeout, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	return pgxpool.NewWithConfig(ctxTimeout, cfg)
+
 }
