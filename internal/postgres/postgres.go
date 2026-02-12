@@ -9,7 +9,7 @@ import (
 
 func BuildDSN(host, port, user, password, dbname, sslmode string) string {
 	return fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
+		"postgres:user=%s password=%s host=%s port=%s dbanme=%s sslmode=%s",
 		user,
 		password,
 		host,
