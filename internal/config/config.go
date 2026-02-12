@@ -1,26 +1,27 @@
 package config
 
 import (
-	"github.com/caarlos0/env/v11"
-	"time"
+	"os"
 )
 
 type Config struct {
-	BOTToken   string        `env:"BOT_TOKEN,required"`
-	DBHost     string        `env:"DB_HOST,required"`
-	DBPort     string        `env:"DB_PORT" envDefault:"5432"`
-	DBUser     string        `env:"DB_USER,required"`
-	DBPassword string        `env:"DB_PASSWORD,required"`
-	DBName     string        `env:"DB_NAME,required"`
-	DBSSLMode  string        `env:"DB_SSL_MODE" envDefault:"disable"`
-	DBMaxConn  int32         `env:"DB_MAX_CONNECT" envDefault:"10"`
-	DBTimeout  time.Duration `env:"DB_TIMEOUT" envDefault:"5s"`
+	DBHOST     string
+	DBPORT     string
+	DBUSER     string
+	DBPASSWORD string
+	DBNAME     string
+	DBSSLMode  string
+	BotToken   string
 }
 
-func Load() (*Config, error) {
-	cfg := &Config{}
-	if err := env.Parse(cfg); err != nil {
-		return nil, err
+func Load() Config {
+	return Config{
+		DBHOST:     os.Getenv("DBHOST"),
+		DBPORT:     os.Getenv("DBPORT"),
+		DBUSER:     os.Getenv("DBUSER"),
+		DBPASSWORD: os.Getenv("DBPASSWORD"),
+		DBNAME:     os.Getenv("DBNAME"),
+		DBSSLMode:  os.Getenv("DB_SSL_MODE"),
+		BotToken:   os.Getenv("BOT_TOKEN"),
 	}
-	return cfg, nil
 }
