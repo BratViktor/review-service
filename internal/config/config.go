@@ -1,27 +1,24 @@
 package config
 
 import (
-	"os"
+	"github.com/caarlos0/env/v11"
+	_ "github.com/joho/godotenv"
 )
 
 type Config struct {
-	DBHOST     string
-	DBPORT     string
-	DBUSER     string
-	DBPASSWORD string
-	DBNAME     string
-	DBSSLMode  string
-	BotToken   string
+	DBHOST     string `env:"DB_HOST,required" `
+	DBPORT     string `env:"DB_PORT,required" `
+	DBUSER     string `env:"DB_USER,required" `
+	DBPASSWORD string `env:"DB_PASSWORD" `
+	DBNAME     string `env:"DB_NAME,required" `
+	DBSSLMODE  string `env:"DB_SSLMODE"`
+	BotToken   string `env:"BOT_TOKEN,required" `
 }
 
-func Load() Config {
-	return Config{
-		DBHOST:     os.Getenv("DBHOST"),
-		DBPORT:     os.Getenv("DBPORT"),
-		DBUSER:     os.Getenv("DBUSER"),
-		DBPASSWORD: os.Getenv("DBPASSWORD"),
-		DBNAME:     os.Getenv("DBNAME"),
-		DBSSLMode:  os.Getenv("DB_SSL_MODE"),
-		BotToken:   os.Getenv("BOT_TOKEN"),
+func Load() (*Config, error) {
+	var cfg Config
+	if err := env.Parse(&cfg); err != nil {
+		return nil, err
 	}
+	return &cfg, nil
 }

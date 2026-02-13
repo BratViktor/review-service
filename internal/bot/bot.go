@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"log"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -33,6 +34,7 @@ func (b *Bot) Start(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
+			log.Println("Bot stopping...")
 			return nil
 
 		case update := <-updates:
