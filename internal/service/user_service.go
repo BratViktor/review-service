@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"telegram-bot-service/internal/repository"
+	"review-service/internal/repository"
 )
 
 type UserService struct {

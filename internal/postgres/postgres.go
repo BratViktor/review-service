@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"telegram-bot-service/internal/config"
+	"review-service/internal/config"
 	"time"
 )
 

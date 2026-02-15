@@ -1,70 +1,39 @@
 package main
 
 import (
-	"context"
-	"github.com/joho/godotenv"
+	"go.uber.org/zap"
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
 
-	"telegram-bot-service/internal/bot"
-	"telegram-bot-service/internal/config"
-	"telegram-bot-service/internal/postgres"
+	"review-service/internal/application"
+	"review-service/internal/config"
+	"review-service/internal/logger"
+	"review-service/internal/shutdown"
 )
 
 func main() {
-	if err := godotenv.Load(); err != nil {
-		log.Println(".env file not found, using system environment")
-	}
-	cfg, err := config.Load()
 
+	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-
-	dsn := postgres.BuildDSN(cfg)
-
-	if err := postgres.RunMigrations(dsn, "migrations"); err != nil {
-		log.Fatalf("Failed to run migrations: %v", err)
-	}
-
-	pool, err := postgres.NewPool(ctx, dsn)
+	logger, err := logger.NewLogger(cfg)
 	if err != nil {
-		log.Fatalf("Failed to connect to db: %v", err)
+		log.Fatalf("Failed to create logger: %v", err)
 	}
-	defer pool.Close()
+	defer logger.Sync()
 
-	tgBot, err := bot.New(cfg.BotToken, pool)
+	ctx, stop := shutdown.Setup()
+	defer stop()
+
+	application, err := app.New(cfg, logger)
 	if err != nil {
-		log.Fatalf("Failed to init telegram bot: %v", err)
+		logger.Fatal("Failed to create application", zap.Error(err))
 	}
+	defer application.Stop()
 
-	errChan := make(chan error, 1)
-
-	log.Println("Service started")
-	go func() {
-		if err := tgBot.Start(ctx); err != nil {
-			errChan <- err
-		}
-	}()
-
-	select {
-	case <-sigChan:
-		log.Println("Received shutdown signal")
-		cancel()
-
-		time.Sleep(5 * time.Second)
-		log.Println("Service stopped gracefully")
-
-	case err := <-errChan:
-		log.Fatalf("Bot error: %v", err)
+	logger.Info("Starting application")
+	if err := application.Start(ctx); err != nil {
+		logger.Fatal("Application error", zap.Error(err))
 	}
 }

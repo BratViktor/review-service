@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -44,7 +45,7 @@ func (r *UserRepository) Create(
 	).Scan(&id)
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create or update user: %w", err)
 	}
 
 	return &User{

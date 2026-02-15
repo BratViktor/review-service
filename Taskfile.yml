@@ -1,0 +1,96 @@
+
+version: '3'
+
+vars:
+  APP_NAME: review-service
+  MIGRATIONS_DIR: migrations
+  DB_DSN: "postgres://tg_bot_user:tg_bot_password@localhost:5432/tg_bot_db?sslmode=disable"
+
+tasks:
+  default:
+    desc: "Список доступных команд"
+    cmds:
+      - task --list
+
+
+
+  run:
+    desc: "Запустить приложение локально"
+    cmds:
+      - go run cmd/app/main.go
+
+  build:
+    desc: "Собрать бинарник"
+    cmds:
+      - go build -o bin/{{.APP_NAME}} cmd/app/main.go
+
+  test:
+    desc: "Запустить тесты"
+    cmds:
+      - go test -v ./...
+
+  tidy:
+    desc: "Обновить зависимости"
+    cmds:
+      - go mod tidy
+
+
+
+  migrate-up:
+    desc: "Накатить миграции"
+    cmds:
+      - goose -dir {{.MIGRATIONS_DIR}} postgres "{{.DB_DSN}}" up
+
+  migrate-down:
+    desc: "Откатить последнюю миграцию"
+    cmds:
+      - goose -dir {{.MIGRATIONS_DIR}} postgres "{{.DB_DSN}}" down
+
+  migrate-status:
+    desc: "Статус миграций"
+    cmds:
+      - goose -dir {{.MIGRATIONS_DIR}} postgres "{{.DB_DSN}}" status
+
+  migrate-create:
+    desc: "Создать новую миграцию"
+    vars:
+      NAME: '{{.CLI_ARGS}}'
+    cmds:
+      - goose -dir {{.MIGRATIONS_DIR}} create {{.NAME}} sql
+
+
+
+  docker-up:
+    desc: "Запустить Docker Compose"
+    cmds:
+      - docker-compose up --build
+
+  docker-down:
+    desc: "Остановить Docker Compose"
+    cmds:
+      - docker-compose down
+
+  docker-logs:
+    desc: "Посмотреть логи"
+    cmds:
+      - docker-compose logs -f
+
+  docker-clean:
+    desc: "Очистить Docker (удалить volumes)"
+    cmds:
+      - docker-compose down -v
+
+
+  version:
+    desc: "Показать версии"
+    cmds:
+      - go version
+      - docker --version
+      - docker-compose --version
+
+  help:
+    desc: "Показать справку"
+    cmds:
+      - task --list
+
+
