@@ -2,26 +2,33 @@ package bot
 
 import (
 	"context"
-	"log"
+	"fmt"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"go.uber.org/zap"
+
+	"review-service/internal/bot/handlers"
 )
 
 type Bot struct {
-	api  *tgbotapi.BotAPI
-	pool *pgxpool.Pool
+	api    *tgbotapi.BotAPI
+	pool   *pgxpool.Pool
+	logger *zap.Logger
 }
 
-func New(token string, pool *pgxpool.Pool) (*Bot, error) {
+func New(token string, pool *pgxpool.Pool, logger *zap.Logger) (*Bot, error) {
 	api, err := tgbotapi.NewBotAPI(token)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create bot: %w", err)
 	}
 
+	logger.Info("bot authorized", zap.String("username", api.Self.UserName))
+
 	return &Bot{
-		api:  api,
-		pool: pool,
+		api:    api,
+		pool:   pool,
+		logger: logger,
 	}, nil
 }
 
@@ -30,48 +37,29 @@ func (b *Bot) Start(ctx context.Context) error {
 	u.Timeout = 60
 
 	updates := b.api.GetUpdatesChan(u)
+	b.logger.Info("bot started listening")
 
 	for {
 		select {
 		case <-ctx.Done():
-			log.Println("Bot stopping...")
+			b.logger.Info("bot stopping...")
 			return nil
 
 		case update := <-updates:
-			if update.Message == nil {
+			if update.Message == nil || !update.Message.IsCommand() {
 				continue
 			}
 
-			if update.Message.IsCommand() {
-				switch update.Message.Command() {
-				case "start":
-					if err := b.handleStart(ctx, update.Message); err != nil {
-						return err
-					}
+			switch update.Message.Command() {
+			case "start":
+
+				if err := handlers.HandleStart(ctx, b.api, b.pool, b.logger, update.Message); err != nil {
+					b.logger.Error("start handler failed",
+						zap.Error(err),
+						zap.Int64("user_id", int64(update.Message.From.ID)),
+					)
 				}
 			}
 		}
 	}
-}
-
-func (b *Bot) handleStart(ctx context.Context, msg *tgbotapi.Message) error {
-	_, err := b.pool.Exec(
-		ctx,
-		`INSERT INTO users (telegram_id, telegram_chat_id)
-		 VALUES ($1, $2)
-		 ON CONFLICT DO NOTHING`,
-		msg.From.ID,
-		msg.Chat.ID,
-	)
-	if err != nil {
-		return err
-	}
-
-	reply := tgbotapi.NewMessage(
-		msg.Chat.ID,
-		"Привет! Твоя регистрация прошла успешно.",
-	)
-
-	_, err = b.api.Send(reply)
-	return err
 }

@@ -3,41 +3,37 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"review-service/internal/config"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func BuildDSN(cfg *config.Config) string {
-	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s",
-		cfg.DBUSER,
-		cfg.DBPASSWORD,
-		cfg.DBHOST,
-		cfg.DBPORT,
-		cfg.DBNAME,
-		cfg.DBSSLMODE,
-	)
-
+	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
+		cfg.DBUser, cfg.DBPassword, cfg.DBHost, cfg.DBPort, cfg.DBName, cfg.DBSSLMode)
 }
-func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 
-	cfg, err := pgxpool.ParseConfig(dsn)
+func NewPool(ctx context.Context, dsn string, maxConns int) (*pgxpool.Pool, error) {
+	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to parse DSN: %w", err)
+		return nil, fmt.Errorf("parse dsn: %w", err)
 	}
 
-	cfg.MaxConns = 10
+	config.MaxConns = int32(maxConns)
 
-	ctxTimeout, cancel := context.WithTimeout(ctx, 5*time.Second)
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		return nil, fmt.Errorf("create pool: %w", err)
+	}
+
+	ctxPing, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	pool, err := pgxpool.NewWithConfig(ctxTimeout, cfg)
-	if err != nil {
-		return nil, fmt.Errorf("Failed to create pool: %w", err)
-	}
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("failed to ping database: %w", err)
-	}
-	return pool, nil
 
+	if err := pool.Ping(ctxPing); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("ping: %w", err)
+	}
+
+	return pool, nil
 }

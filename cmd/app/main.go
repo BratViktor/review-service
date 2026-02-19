@@ -1,19 +1,24 @@
+// cmd/app/main.go
 package main
 
 import (
+	"context"
 	"log"
+	"os/signal"
+	"syscall"
 
 	"review-service/internal/application"
 )
 
 func main() {
-
-	application, err := app.New()
+	app, err := application.New()
 	if err != nil {
 		log.Fatalf("Failed to create app: %v", err)
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	if err := application.Run(); err != nil {
-		log.Fatalf("App error: %v", err)
+	if err := app.Run(ctx); err != nil {
+		log.Fatalf("App runtime error: %v", err)
 	}
 }

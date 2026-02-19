@@ -16,7 +16,7 @@ func RunMigrations(dsn, path string) error {
 	defer db.Close()
 
 	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("ping database for migrations: %w", err)
+		return fmt.Errorf("set dialect: %w", err)
 	}
 
 	return goose.Up(db, path)
