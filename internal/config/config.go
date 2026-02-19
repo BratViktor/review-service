@@ -13,7 +13,7 @@ type Config struct {
 	DBUser     string `env:"DB_USER,required"`
 	DBPassword string `env:"DB_PASSWORD,required"`
 	DBName     string `env:"DB_NAME,required"`
-	DBSSLMode  string `env:"DB_SSLMODE" envDefault:"disable"`
+	DBSSLMode  string `env:"DB_SSL_MODE" envDefault:"disable"`
 	DBMaxConns int    `env:"DB_MAX_CONNS" envDefault:"10"` // число ушло в .env
 
 	BotToken string `env:"BOT_TOKEN,required"`
