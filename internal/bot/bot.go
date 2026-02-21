@@ -39,11 +39,12 @@ func (b *Bot) Start(ctx context.Context) error {
 		case <-ctx.Done():
 			b.logger.Info("bot stopping...")
 			return nil
-		case update := <-updates:
-			if update.Message == nil || !update.Message.IsCommand() {
-				continue
+		case update, ok := <-updates:
+			if !ok {
+				b.logger.Info("updates channel closed")
+				return nil
 			}
-			// Обработка команд прямо здесь, без отдельного хендлера
+
 			switch update.Message.Command() {
 			case "start":
 				b.handleStart(ctx, update.Message)
@@ -52,7 +53,6 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 }
 
-// handleStart – логика команды /start (раньше была в handlers/start.go)
 func (b *Bot) handleStart(ctx context.Context, msg *tgbotapi.Message) {
 	const query = `INSERT INTO users (telegram_id, telegram_chat_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`
 	_, err := b.pool.Exec(ctx, query, msg.From.ID, msg.Chat.ID)

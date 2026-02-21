@@ -10,7 +10,7 @@ import (
 func NewLogger(cfg *config.Config) (*zap.Logger, error) {
 	var zapLevel zapcore.Level
 
-	switch cfg.LogLevel {
+	switch cfg.Log.Level {
 	case "debug":
 		zapLevel = zapcore.DebugLevel
 	case "warn":

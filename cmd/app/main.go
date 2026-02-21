@@ -2,22 +2,28 @@ package main
 
 import (
 	"context"
-	"log"
+	"os"
 	"os/signal"
-	"syscall"
-
 	"review-service/internal/application"
+	"syscall"
 )
 
 func main() {
-	app, err := application.New()
-	if err != nil {
-		log.Fatalf("Failed to create app: %v", err)
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		syscall.SIGINT,
+		syscall.SIGTERM,
+	)
 	defer stop()
 
+	app, err := application.New(ctx)
+	if err != nil {
+
+		panic(err)
+	}
+
 	if err := app.Run(ctx); err != nil {
-		log.Fatalf("App runtime error: %v", err)
+
+		os.Exit(1)
 	}
 }
